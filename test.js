@@ -23,6 +23,7 @@ test("duplicate live messages get independent stamps preserved on replay", () =>
   }
   assert.equal(s.entries.length, 3);
   assert.match(show(s.renderers, s.entries[0])[0], /^user · /);
+  assert.match(show(s.renderers, s.entries[2])[0], /^agent · /);
   const live = show(s.renderers, s.entries[0]);
   const replay = setup();
   assert.deepEqual(show(replay.renderers, s.entries[0]), live);

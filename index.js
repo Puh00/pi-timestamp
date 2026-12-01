@@ -34,7 +34,7 @@ export default function (pi) {
     const { role, time } = entry.data ?? {};
     if ((role !== "user" && role !== "assistant") || typeof time !== "string" ||
         time.length > 40 || !/^[\p{L}\p{N}: .\u00a0\u202f]+$/u.test(time)) return line("", theme);
-    return line(`${role} · ${time}`, theme);
+    return line(`${role === "assistant" ? "agent" : role} · ${time}`, theme);
   });
   pi.registerEntryRenderer(DURATION, (entry, _options, theme) => {
     const { seconds, aborted } = entry.data ?? {};
