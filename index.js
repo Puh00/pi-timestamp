@@ -14,18 +14,9 @@ function line(text, theme) {
 }
 
 export default function (pi) {
-  let replayed = new Set();
   let start;
 
-  function rememberReplay(_event, ctx) {
-    replayed = new Set(ctx.sessionManager.getBranch()
-      .filter((entry) => entry.type === "custom" && entry.customType === STAMP)
-      .map((entry) => entry.id));
-  }
-
-  pi.on("session_start", rememberReplay);
-  pi.on("session_tree", (event, ctx) => { start = undefined; rememberReplay(event, ctx); });
-  pi.on("session_compact", rememberReplay);
+  pi.on("session_tree", () => { start = undefined; });
   pi.on("agent_start", () => { start ??= performance.now(); });
   pi.on("message_start", (event, ctx) => {
     if (ctx.mode !== "tui" || !["user", "assistant"].includes(event.message.role)) return;
@@ -40,15 +31,15 @@ export default function (pi) {
   });
 
   pi.registerEntryRenderer(STAMP, (entry, _options, theme) => {
-    if (replayed.has(entry.id)) return line("", theme);
-    return line(`${entry.data.role} · ${entry.data.time}`, theme);
+    const { role, time } = entry.data ?? {};
+    if ((role !== "user" && role !== "assistant") || typeof time !== "string" ||
+        time.length > 40 || !/^[\p{L}\p{N}: .\u00a0\u202f]+$/u.test(time)) return line("", theme);
+    return line(`${role} · ${time}`, theme);
   });
-  pi.registerEntryRenderer(DURATION, (entry, _options, theme) =>
-    line(`${entry.data.aborted ? "Interrupted" : "Finished"} · ${entry.data.seconds.toFixed(1)}s`, theme));
-
-  pi.registerMarkdownTransformer((markdown, context) => {
-    if (!context.messageId || !context.timestamp) return markdown;
-    const time = clock(context.timestamp);
-    return time ? `*${context.messageType} · ${time}*\n\n${markdown}` : markdown;
-  }, { messageTypes: ["user", "assistant"] });
+  pi.registerEntryRenderer(DURATION, (entry, _options, theme) => {
+    const { seconds, aborted } = entry.data ?? {};
+    if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds < 0 ||
+        seconds > 1e9 || typeof aborted !== "boolean") return line("", theme);
+    return line(`${aborted ? "Interrupted" : "Finished"} · ${seconds.toFixed(1)}s`, theme);
+  });
 }

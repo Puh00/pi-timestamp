@@ -4,34 +4,39 @@ import extension from "./index.js";
 
 function setup() {
   const handlers = {}, renderers = {}, entries = [];
-  let transform, options;
   const ctx = { mode: "tui", sessionManager: { getBranch: () => entries } };
   const pi = {
     on(name, fn) { handlers[name] = fn; },
     appendEntry(customType, data) { entries.push({ type: "custom", id: String(entries.length), customType, data }); },
     registerEntryRenderer(name, fn) { renderers[name] = fn; },
-    registerMarkdownTransformer(fn, opts) { transform = fn; options = opts; },
   };
   extension(pi);
-  return { handlers, renderers, entries, ctx, transform: (...args) => transform(...args), options };
+  return { handlers, renderers, entries, ctx };
 }
 const theme = { fg: (_color, text) => text };
 const show = (renderers, entry, width = 80) => renderers[entry.customType](entry, {}, theme).render(width);
 
-test("duplicate live messages get independent stamps and replay uses entry metadata", () => {
+test("duplicate live messages get independent stamps preserved on replay", () => {
   const s = setup();
-  s.handlers.session_start({}, s.ctx);
   for (const role of ["user", "user", "assistant"]) {
     s.handlers.message_start({ message: { role, timestamp: 1000, content: "same" } }, s.ctx);
   }
   assert.equal(s.entries.length, 3);
   assert.match(show(s.renderers, s.entries[0])[0], /^user · /);
-  assert.equal(s.transform("same", { messageType: "user" }), "same");
-  s.handlers.session_start({}, s.ctx);
-  assert.deepEqual(show(s.renderers, s.entries[0]), []);
-  assert.match(s.transform("same", { messageType: "user", messageId: "1", timestamp: new Date(1000).toISOString() }), /user · .*\n\nsame/);
-  assert.deepEqual(s.options.messageTypes, ["user", "assistant"]);
-  assert.equal(s.transform("same", { messageType: "assistant", messageId: "1", timestamp: "invalid" }), "same");
+  const live = show(s.renderers, s.entries[0]);
+  const replay = setup();
+  assert.deepEqual(show(replay.renderers, s.entries[0]), live);
+});
+
+test("malformed imported entries do not emit terminal control sequences or throw", () => {
+  const s = setup();
+  const stamp = "pi-chat-timing.stamp", duration = "pi-chat-timing.duration";
+  for (const data of [undefined, {}, { role: "user", time: "12:34\u001b[31m" }, { role: "user\n", time: "12:34" }, { role: "user", time: "x".repeat(41) }]) {
+    assert.deepEqual(show(s.renderers, { customType: stamp, data }), []);
+  }
+  for (const data of [undefined, {}, { seconds: Infinity, aborted: false }, { seconds: -1, aborted: false }, { seconds: 1, aborted: "yes" }]) {
+    assert.deepEqual(show(s.renderers, { customType: duration, data }), []);
+  }
 });
 
 test("run duration spans repeated agent starts and tools, and abort is marked", async () => {
