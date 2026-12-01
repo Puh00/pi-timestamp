@@ -1,5 +1,6 @@
 {
-  "name": "@puh00/pi-chat-timing",
+  "name": "@puh00/pi-timestamp",
+  "repository": "github:Puh00/pi-timestamp",
   "version": "0.1.0",
   "description": "Transcript timestamps and run durations for Pi",
   "type": "module",

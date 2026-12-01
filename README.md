@@ -1,6 +1,8 @@
-# pi-chat-timing
+# pi-timestamp
 
 A Pi 1.6.1 extension that shows local-time timestamps in the interactive transcript and an elapsed time when an agent run settles. It does not change the footer, prompts, model context, or network requests.
+
+Install from GitHub with `pi install git:github.com/Puh00/pi-timestamp`.
 
 From this checkout, try `pi -e "$PWD"` without installing it. Run the tests with `npm test`.
 
