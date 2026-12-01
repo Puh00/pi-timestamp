@@ -13,15 +13,20 @@ jobs:
   publish:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    environment: NPM_TOKEN
+    permissions:
+      contents: read
+      id-token: write
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/@puh00/pi-timestamp
     steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: '24'
-          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
       - name: Check release version
         env:
           VERSION: ${{ inputs.version }}
@@ -31,4 +36,3 @@ jobs:
       - run: npm publish ./puh00-pi-timestamp-"$VERSION".tgz --ignore-scripts --access public --registry=https://registry.npmjs.org
         env:
           VERSION: ${{ inputs.version }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
