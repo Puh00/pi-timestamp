@@ -1,0 +1,11 @@
+{
+  "name": "@puh00/pi-chat-timing",
+  "version": "0.1.0",
+  "description": "Transcript timestamps and run durations for Pi",
+  "type": "module",
+  "keywords": ["pi-package"],
+  "files": ["index.js", "README.md"],
+  "scripts": { "test": "node --test" },
+  "pi": { "extensions": ["./index.js"] },
+  "peerDependencies": { "@earendil-works/pi-tui": "*" }
+}
